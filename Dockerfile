@@ -2,6 +2,12 @@ FROM ubuntu:resolute
 
 # Set noninteractive environment globally
 ENV DEBIAN_FRONTEND=noninteractive
+ENV LANG=C.UTF-8 \
+    LANGUAGE=C.UTF-8 \
+    LC_ALL=C.UTF-8
+
+# Generate and select a UTF-8 locale
+RUN locale-gen C.UTF-8 && update-locale LANG=C.UTF-8 LC_ALL=C.UTF-8 LANGUAGE=C.UTF-8
 
 #  Rusticl for AMD
 ENV RUSTICL_ENABLE=radeonsi,iris
