@@ -6,9 +6,6 @@ ENV LANG=C.UTF-8 \
     LANGUAGE=C.UTF-8 \
     LC_ALL=C.UTF-8
 
-# Generate and select a UTF-8 locale
-RUN locale-gen C.UTF-8 && update-locale LANG=C.UTF-8 LC_ALL=C.UTF-8 LANGUAGE=C.UTF-8
-
 #  Rusticl for AMD
 ENV RUSTICL_ENABLE=radeonsi,iris
 RUN echo "RUSTICL_ENABLE=radeonsi,iris" >> /etc/environment && \
@@ -32,6 +29,9 @@ RUN apt-get install -y --no-install-recommends \
     bridge-utils libvirt-clients libvirt-daemon-system open-vm-tools virt-manager \
     # Development, Libraries & Drivers
     ant clinfo vulkan-tools mesa-vulkan-drivers dkms freeglut3-dev git git-lfs unzip intel-gpu-tools intel-opencl-icd libegl1-mesa-dev libgl1-mesa-dev libgles2-mesa-dev libglvnd-dev libsdl1.2-dev lm-sensors mesa-opencl-icd mesa-utils ocl-icd-libopencl1 ocl-icd-opencl-dev opencl-headers openjdk-21-jdk pkg-config python3-pip python3-setuptools qv4l2
+
+# Generate and select a UTF-8 locale
+RUN locale-gen C.UTF-8 && update-locale LANG=C.UTF-8 LC_ALL=C.UTF-8 LANGUAGE=C.UTF-8
 
 # hard allow for pip packages to be installed in main
 RUN pip config set global.break-system-packages true
