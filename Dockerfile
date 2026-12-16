@@ -68,12 +68,15 @@ COPY thereminq-wide.png /usr/share/xfce4/backdrops/xubuntu-wallpaper.png
 COPY build_mesa_rusticl_fp16.sh /root/build_mesa_rusticl_fp16.sh
 COPY build_mesa_rusticl_fp16-all.sh /root/build_mesa_rusticl_fp16-all.sh
 COPY build_clvk.sh /root/build_clvk.sh
+COPY patch_mesa_clc22.sh /root/patch_mesa_clc22.sh
+
+# build and patch abstractions
+RUN chmod 755 /root/*.sh
+RUN cd root && ./patch_mesa_clc22.sh && apt clean all
+RUN cd root && ./build_clvk.sh && apt clean all
 
 # upgrade mesa stack
 # RUN cd root && chmod 755 build_mesa_rusticl_fp16.sh && ./build_mesa_rusticl_fp16.sh && apt clean all
-
-# backwards compatibility until NVK driver matures
-# RUN echo "libnvidia-opencl.so.1" > /etc/OpenCL/vendors/nvidia.icd
 
 # Copy scripts and configurations
 COPY run /root/
