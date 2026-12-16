@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# clvk-install.sh — download, build and install clvk (OpenCL 3.0 on Vulkan)
+# clvk-install.sh -- download, build and install clvk (OpenCL 3.0 on Vulkan)
 # as an ICD next to rusticl, on Ubuntu 26.04 (host or container).
 #
 # Result:
@@ -15,6 +15,7 @@
 #   RADV_JSON=               Vulkan ICD json to pin (auto: prefer /usr/local, i.e. own Mesa build)
 #   JOBS=$(nproc)
 #   CLEAN=0                  1 = wipe build dir first
+#   SKIP_GPU_VERIFY=0        1 = skip runtime vulkaninfo/clinfo probe
 set -euo pipefail
 
 CLVK_REF="${CLVK_REF:-main}"
@@ -23,6 +24,7 @@ BUILD_DIR="${SRC_DIR}/build"
 PREFIX="${PREFIX:-/usr/local/lib/clvk}"
 JOBS="${JOBS:-$(nproc)}"
 CLEAN="${CLEAN:-0}"
+SKIP_GPU_VERIFY="${SKIP_GPU_VERIFY:-0}"
 SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
 
 log() { printf '\n==> %s\n' "$*"; }
@@ -63,11 +65,11 @@ cmake -S "${SRC_DIR}" -B "${BUILD_DIR}" -G Ninja \
   -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
   -DCLVK_CLSPV_ONLINE_COMPILER=ON
 
-log "Building with ${JOBS} jobs (first build compiles LLVM — this is the long part)"
+log "Building with ${JOBS} jobs (first build compiles LLVM -- this is the long part)"
 cmake --build "${BUILD_DIR}" -j"${JOBS}"
 
 # ---------------------------------------------------------------- install
-LIB="$(find "${BUILD_DIR}" -maxdepth 2 -name 'libOpenCL.so*' -type f | head -n1)"
+LIB="$(find "${BUILD_DIR}" -maxdepth 2 -name 'libOpenCL.so*' -type f | head -n1 || true)"
 [ -n "${LIB}" ] || { echo "clvk libOpenCL.so not found in ${BUILD_DIR}" >&2; exit 1; }
 
 log "Installing to ${PREFIX}"
@@ -106,11 +108,28 @@ cat /etc/profile.d/clvk.sh
 log "Verification"
 # shellcheck disable=SC1091
 . /etc/profile.d/clvk.sh
-ldd "${PREFIX}/libclvk.so" | grep 'not found' && { echo "missing deps above" >&2; exit 1; } || true
-nm -D "${PREFIX}/libclvk.so" | grep -q clIcdGetPlatformIDsKHR \
-  && echo "ICD entry point: ok" || echo "WARNING: no clIcdGetPlatformIDsKHR export"
-vulkaninfo --summary 2>/dev/null | grep -E 'deviceName|driverName' || true
-clinfo -l
+
+LDD_OUT="$(ldd "${PREFIX}/libclvk.so")"
+if grep 'not found' <<<"${LDD_OUT}"; then
+  echo "missing deps above" >&2
+  exit 1
+fi
+
+NM_OUT="$(nm -D --defined-only "${PREFIX}/libclvk.so")"
+if grep -E ' [TW] clGetExtensionFunctionAddress(@|$)' <<<"${NM_OUT}" >/dev/null \
+   && grep -E ' [TW] clGetPlatformInfo(@|$)' <<<"${NM_OUT}" >/dev/null; then
+  echo "ICD entry points: ok (clGetExtensionFunctionAddress + clGetPlatformInfo)"
+else
+  echo "ERROR: missing required cl_khr_icd exports in ${PREFIX}/libclvk.so" >&2
+  exit 1
+fi
+
+if [ "${SKIP_GPU_VERIFY}" != "1" ] && compgen -G "/dev/dri/renderD*" >/dev/null; then
+  vulkaninfo --summary 2>/dev/null | grep -E 'deviceName|driverName' || true
+  clinfo -l
+else
+  echo "Skipping runtime GPU probe (vulkaninfo/clinfo): no /dev/dri/renderD* device present."
+fi
 
 cat <<EOF
 
