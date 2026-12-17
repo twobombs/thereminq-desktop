@@ -17,16 +17,16 @@ ENV LANG=C.UTF-8 \
 ENV RUSTICL_ENABLE=radeonsi,iris
 ENV RUSTICL_FEATURES=fp64
 RUN { \
-      echo "RUSTICL_ENABLE=radeonsi,iris"; \
+      echo "RUSTICL_ENABLE=radeonsi,iris,zink"; \
       echo "RUSTICL_FEATURES=fp64"; \
     } >> /etc/environment && \
     { \
-      echo "export RUSTICL_ENABLE=radeonsi,iris"; \
+      echo "export RUSTICL_ENABLE=radeonsi,iris,zink"; \
       echo "export RUSTICL_FEATURES=fp64"; \
     } > /etc/profile.d/opencl.sh && \
     chmod 644 /etc/profile.d/opencl.sh && \
     { \
-      echo "export RUSTICL_ENABLE=radeonsi,iris"; \
+      echo "export RUSTICL_ENABLE=radeonsi,iris,zink"; \
       echo "export RUSTICL_FEATURES=fp64"; \
     } >> /root/.bashrc
 
