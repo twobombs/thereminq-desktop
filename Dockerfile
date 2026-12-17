@@ -1,5 +1,8 @@
 FROM ubuntu:resolute
 
+# legacy NVidia coupling for MESA driver information
+ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics
+
 # Set noninteractive environment globally
 ENV DEBIAN_FRONTEND=noninteractive
 ENV LANG=C.UTF-8 \
