@@ -70,10 +70,11 @@ COPY build_mesa_rusticl_fp16-all.sh /root/build_mesa_rusticl_fp16-all.sh
 COPY build_clvk.sh /root/build_clvk.sh
 COPY patch_mesa_clc22.sh /root/patch_mesa_clc22.sh
 
-# build and patch abstractions
+# build and patch abstractions - remove LLVM pipe device
 RUN chmod 755 /root/*.sh
 RUN cd root && ./patch_mesa_clc22.sh && apt clean all
 RUN cd root && ./build_clvk.sh && apt clean all
+RUN rm -f /usr/share/vulkan/icd.d/lvp_icd.json
 
 # upgrade mesa stack
 # RUN cd root && chmod 755 build_mesa_rusticl_fp16.sh && ./build_mesa_rusticl_fp16.sh && apt clean all
